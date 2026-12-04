@@ -6,7 +6,7 @@ function mount(){const C=window.SLTOP;if(!C||window.SLNAV)return;
  window.SLNAV={key:'cbb-sidebar',groups:[['CBB Hub',items]]};
  const s=document.createElement('script');s.src='side.js?v=1106hub2';document.body.appendChild(s);document.body.classList.add('cbb-side')}
 /* Hash views inside the hub: keep tabs in sync for sidebar / back / forward. */
-function sync(){const h=location.hash.slice(1),b=document.querySelector('#main-tabs button[data-mt="'+(['upsets','segments','hurdles','class','sim'].includes(h)?h:'overview')+'"]');if(h!=='duel'&&b&&!b.classList.contains('on'))b.click()}
+function sync(){const h=location.hash.slice(1);if(h==='duel')return;const mt=['upsets','segments','hurdles','class','sim'].includes(h)?h:'overview';const b=document.querySelector('#main-tabs button[data-mt="'+mt+'"]');if(b){if(!b.classList.contains('on'))b.click();return}if(typeof window.setCbbHubTab==='function')window.setCbbHubTab(mt)}
 const css=document.createElement('style');css.textContent='body.cbb-side #v2bar nav.by{display:none}body.duel-on .w>h2{display:none}';document.head.appendChild(css);
 addEventListener('hashchange',sync);
 document.readyState==='complete'?mount():addEventListener('DOMContentLoaded',()=>setTimeout(mount,0));

@@ -1,7 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><script src="https://sportslabshq.com/sl/ds.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matchups, Upset Radar, 10-Game Rolling Segments &amp; Prop Hurdles · CBB Hub · Sports Labs</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="v2.css"><link rel="stylesheet" href="cbb.css?v=cbb-matchup-2"><script src="https://sportslabshq.com/sl/sl-sports.js?v=2"></script><script src="navcfg.js?v=1106hub1"></script><script src="matchup-analyzer.js?v=cbb-matchup-2"></script><script src="cbb.js?v=cbb-model-fair-1"></script><script src="schedule-view.js?v=cbb-schedule-1"></script><script defer src="cbb-duel.js?v=1106hub2"></script><script defer src="cbb-sidenav.js?v=1106hub2"></script><style>.pend{opacity:.55}.pos{color:#8ee04a}.neg{color:#ff5d6c}td,th{white-space:nowrap}.pl{font-size:13px;line-height:1.6}
-.hub-nav-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;margin:10px 0;scrollbar-width:thin}
-.hub-nav-tabs button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:7px 13px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}
-.hub-nav-tabs button.on{background:#38d0f0;color:#041624;border-color:#38d0f0}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script src="https://sportslabshq.com/sl/ds.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matchups, Upset Radar, 10-Game Rolling Segments &amp; Prop Hurdles · CBB Hub · Sports Labs</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="v2.css"><link rel="stylesheet" href="cbb.css?v=cbb-matchup-2"><script src="https://sportslabshq.com/sl/sl-sports.js?v=2"></script><script src="navcfg.js?v=1106hub1"></script><script src="matchup-analyzer.js?v=cbb-matchup-2"></script><script src="cbb.js?v=cbb-model-fair-1"></script><script src="schedule-view.js?v=cbb-schedule-1"></script><script defer src="cbb-duel.js?v=1106hub2"></script><script defer src="cbb-sidenav.js?v=1204menu1"></script><style>.pend{opacity:.55}.pos{color:#8ee04a}.neg{color:#ff5d6c}td,th{white-space:nowrap}.pl{font-size:13px;line-height:1.6}
 .upset-card{background:linear-gradient(145deg,rgba(255,93,108,.1),var(--panel2) 70%);border:1px solid rgba(255,93,108,.45);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px}
 .upset-card.watch{border-color:rgba(245,158,11,.45);background:linear-gradient(145deg,rgba(245,158,11,.08),var(--panel2) 70%)}
 .seg-pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;background:#13233f;border:1px solid #2b4570;color:#7dd3fc}
@@ -9,14 +6,7 @@
 @media(max-width:720px){.sim-grid{grid-template-columns:1fr}}
 </style><script src="https://sportslabshq.com/sl/sl.js?v=12" defer></script></head><body><div class="w"><h2 style="margin-top:14px">🏀 CBB Hub · Matchups, Upset Radar, 10-Game Rolling Segments &amp; Usage Prop Hurdles · 2026-27</h2><p class="mut sm" id="sub"></p>
 
-<div class="hub-nav-tabs" id="main-tabs" role="tablist">
-  <button type="button" class="on" data-mt="overview">🏀 Slate, Upset Radar &amp; 365 Teams</button>
-  <button type="button" data-mt="upsets">🚨 Calculated Upset Alert Bin</button>
-  <button type="button" data-mt="segments">📆 Rolling 10-Game Season Segments (G1–10 → G21–30)</button>
-  <button type="button" data-mt="hurdles">🔥 Team Usage Rate &amp; Prop Hurdles Tracker</button>
-  <button type="button" data-mt="class">🎓 Top Freshmen vs. 🏆 Returning Upperclassmen &amp; Transfers</button>
-  <button type="button" data-mt="sim">⚡ Interactive Matchup Simulator &amp; Conference Power Matrix</button>
-</div>
+<div id="main-tabs" hidden></div>
 
 <div class="grib" id="qrib" aria-label="Style and Top 25 filters"></div>
 <div class="grib" id="crib" aria-label="Quick conference filter"></div>
@@ -321,7 +311,7 @@ function renderSimAndConf(){
   +'<div class="sim-grid">'
   +'<div class="card" style="margin:0;background:var(--panel2)">'
   +'<div style="font-size:16px;font-weight:900">'+(tA.ap?'<span class="ap-tag">#'+tA.ap+'</span>':'')+CBB.logo(tA.id,22)+' <a href="team.html?id='+tA.id+'" style="color:inherit">'+E(tA.team)+'</a> <span class="mut sm">('+E(tA.conf)+')</span></div>'
-  +'<div class="mut sm" style="margin-top:4px">Proj Net: <b>'+S(tA.proj)+'</b> · Torvik O/D: <b>'+tA.adjO.toFixed(1)+' / '+tA.adjD.toFixed(1)+'</b> · AdjT: <b>'+tA.adjT.toFixed(1)+'</b></div>'
+  +'<div class="mut sm" style="margin-top:4px">Proj Net: <b>'+S(tA.proj)+'</b> · Off/Def rating: <b>'+tA.adjO.toFixed(1)+' / '+tA.adjD.toFixed(1)+'</b> · AdjT: <b>'+tA.adjT.toFixed(1)+'</b></div>'
   +'<div class="mut sm">Seg 1 (G1–10): <b>'+S(((tA.exp_meta||{}).segments||{}).g1_10&&tA.exp_meta.segments.g1_10.em)+'</b> → Seg 3 (G21–30): <b class="pos">'+S(((tA.exp_meta||{}).segments||{}).g21_30&&tA.exp_meta.segments.g21_30.em)+'</b></div>'
   +CBB.badgesHtml(tA.badges)
   +'</div>'
@@ -333,7 +323,7 @@ function renderSimAndConf(){
   +'</div>'
   +'<div class="card" style="margin:0;background:var(--panel2)">'
   +'<div style="font-size:16px;font-weight:900">'+(tB.ap?'<span class="ap-tag">#'+tB.ap+'</span>':'')+CBB.logo(tB.id,22)+' <a href="team.html?id='+tB.id+'" style="color:inherit">'+E(tB.team)+'</a> <span class="mut sm">('+E(tB.conf)+')</span></div>'
-  +'<div class="mut sm" style="margin-top:4px">Proj Net: <b>'+S(tB.proj)+'</b> · Torvik O/D: <b>'+tB.adjO.toFixed(1)+' / '+tB.adjD.toFixed(1)+'</b> · AdjT: <b>'+tB.adjT.toFixed(1)+'</b></div>'
+  +'<div class="mut sm" style="margin-top:4px">Proj Net: <b>'+S(tB.proj)+'</b> · Off/Def rating: <b>'+tB.adjO.toFixed(1)+' / '+tB.adjD.toFixed(1)+'</b> · AdjT: <b>'+tB.adjT.toFixed(1)+'</b></div>'
   +'<div class="mut sm">Seg 1 (G1–10): <b>'+S(((tB.exp_meta||{}).segments||{}).g1_10&&tB.exp_meta.segments.g1_10.em)+'</b> → Seg 3 (G21–30): <b class="pos">'+S(((tB.exp_meta||{}).segments||{}).g21_30&&tB.exp_meta.segments.g21_30.em)+'</b></div>'
   +CBB.badgesHtml(tB.badges)
   +'</div>'
@@ -467,9 +457,11 @@ function bindSimBtns(){
  if(sn)sn.onchange=function(){SIM_NEUT=sn.checked;draw()};
 }
 
-document.getElementById("main-tabs").onclick=function(e){
- var b=e.target.closest("[data-mt]");
- if(b){MT=b.dataset.mt;draw()}
+window.setCbbHubTab=function(mt){
+ var next=["upsets","segments","hurdles","class","sim"].indexOf(mt)>=0?mt:"overview";
+ if(MT===next)return;
+ MT=next;
+ draw();
 };
 cf.onchange=pd.onchange=document.getElementById("q-search").oninput=function(){window.CBB_PG=50;draw()};
 draw()});</script></body></html>
