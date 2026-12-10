@@ -15,6 +15,7 @@ from build_players_props import select_players, build_props
 CBB_JSON = E.CBB_JSON
 ET = ZoneInfo("America/New_York")
 SLATE_DAYS = 2        # today + tomorrow (ET)
+SLATE_BACK = 1        # plus yesterday, so last night's games stay on the board with their final scores
 TOP_RK = 100          # featured when either team is AP-ranked or Torvik top-100
 HCA, SD, AVG_EFF, PACE_K = 1.6, 12.2, 104.0, 0.983
 
@@ -51,7 +52,7 @@ def main():
     D = json.load(open(CBB_JSON))
     espn_to_t = {str(t.get("espnId")): t for t in D["teams"] if t.get("espnId")}
     now = dt.datetime.now(ET)
-    days = {(now.date() + dt.timedelta(days=k)).isoformat() for k in range(SLATE_DAYS)}
+    days = {(now.date() + dt.timedelta(days=k)).isoformat() for k in range(-SLATE_BACK, SLATE_DAYS)}
     raw = [g for g in E.fetch_espn_nov_games(espn_to_t)
            if dt.datetime.fromisoformat(g["start"].replace("Z", "+00:00")).astimezone(ET).date().isoformat() in days]
     if not raw:

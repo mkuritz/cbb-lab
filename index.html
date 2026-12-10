@@ -365,6 +365,7 @@ function drawGames(){
    +'<div class="row"><b>'+(g.home_rk?'<span class="ap-tag">#'+g.home_rk+'</span>':'')+(g.home_tid?CBB.logo(g.home_tid,18)+' <a href="team.html?id='+g.home_tid+'" style="color:inherit;text-decoration:none">'+E(g.home_name)+'</a>':E(g.home_name))+'</b><span class="mut sm">'+E(g.home_conf||"")+'</span><b>'+Math.round(g.home_win*100)+'%</b></div>'
    +CBB.badgesHtml(g.badges)
    +'<div class="cmp"><div><div class="l">SL Proj Line</div><b>'+E(sp)+'</b></div><div><div class="l">Proj Total</div><b>'+g.total+'</b></div><div><div class="l">Proj Tempo</div><b>'+g.pace+' poss</b></div></div>'
+   +'<div style="margin-top:8px"><a href="game.html?id='+E(g.id)+'" class="chip" style="text-decoration:none;display:inline-block">Lineups, matchups &amp; simulation →</a></div>'
    +tpHtml
    +'</div>';
  }).join("")+'</div></div>';

@@ -411,6 +411,14 @@
           match.appendChild(document.createTextNode(" at "));
           match.appendChild(teamLink(game.homeName, opts.tidByEspn && opts.tidByEspn[game.homeEspn]));
           main.append(time, match);
+          if (game.id) {
+            var gl = document.createElement("a");
+            gl.href = "game.html?id=" + encodeURIComponent(game.id);
+            gl.className = "sm";
+            gl.textContent = "Matchup →";
+            gl.style.cssText = "color:#38d0f0;font-weight:700;text-decoration:none;display:inline-block;margin-top:2px";
+            main.appendChild(gl);
+          }
           var status = document.createElement("div");
           status.className = "sched-status";
           status.textContent = state.label + (state.showScore ? " · " + game.awayName + " " + state.awayScore + ", " + game.homeName + " " + state.homeScore : (state.kind === "final" ? " · score unavailable" : state.kind === "unknown" ? " · result not verified" : ""));
