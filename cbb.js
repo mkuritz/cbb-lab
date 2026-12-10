@@ -85,6 +85,9 @@ function findPlayer(key,tid){
  return p;
 }
 
+function slipBtn(pr,p){var leg={sport:"ncaamb",aid:String(pr.aid||p.id),player:pr.nm||p.n,team:pr.ab||p.ab||"",market:pr.mk,line:pr.line,side:pr.side},on=false;
+ try{on=!!(window.SLTray&&SLTray.hasLeg(["ncaamb",leg.aid,leg.market,leg.line].join("|")))}catch(e){}
+ return '<button type="button" class="slt-pill'+(on?' on':'')+'" data-slt-leg="'+E(JSON.stringify(leg))+'">'+(on?'✓ In slip':'＋ Slip')+'</button>'}
 function openPlayerModal(key,tid){
  data(function(){
   var p=findPlayer(key,tid);
@@ -108,6 +111,7 @@ function openPlayerModal(key,tid){
    +'<div style="font-size:21px;font-weight:900">'+E(p.n)+' '+(p.ap?'<span class="ap-tag">#'+p.ap+'</span>':'')+'</div>'
    +'<div class="mut sm" style="margin:3px 0">'+logo(p.tid,18)+' <a href="team.html?id='+p.tid+'" style="color:#7dd3fc;font-weight:700">'+E(p.team)+'</a> · '+E(p.conf)+' · '+bioBits.join(" · ")+'</div>'
    +'<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">'+roleBadge(p)+ptags(p)+'</div>'
+   +'<div class="slt-pa" style="margin-top:6px"></div>'
    +'</div></div>'
    +'<div class="cma-tabs cbb-profile-tabs" role="tablist" aria-label="Player details"><button type="button" role="tab" id="cbb-tab-profile" data-cbb-tab="profile" aria-selected="true" aria-controls="cbb-panel-profile">Profile</button><button type="button" role="tab" id="cbb-tab-matchup" data-cbb-tab="matchup" aria-selected="false" aria-controls="cbb-panel-matchup" tabindex="-1">Matchup</button></div>'
    +'<div id="cbb-panel-profile" role="tabpanel" aria-labelledby="cbb-tab-profile">';
@@ -153,7 +157,7 @@ function openPlayerModal(key,tid){
     +'<div class="card wrap" style="padding:0"><table><tr><th>Market</th><th>Line</th><th>Our Proj</th><th>Ours</th><th>Model Fair</th><th>Model Edge</th><th>Best</th><th>Slip</th></tr>'
     +pProps.map(function(pr){
      var po=pr.side==="Over"?pr.ours:(1-pr.ours),pf=pr.side==="Over"?pr.fair:(1-pr.fair);
-     return '<tr><td><b>'+E(pr.mk)+'</b></td><td>'+E(pr.side)+' '+pr.line+'</td><td><b>'+pr.proj+'</b></td><td>'+pc(po)+'</td><td>'+pc(pf)+'</td><td>'+edge(pr.edge)+'</td><td>'+(pr.best?am(pr.best[0])+' <span class="mut sm">'+E(pr.best[1])+'</span>':'—')+'</td><td><a class="sl-bl-btn" href="https://betlab.sportslabshq.com/?sport=ncaamb&amp;addleg='+encodeURIComponent((pr.aid||pr.nm)+"|"+pr.mk)+'" target="_blank" rel="noopener">➕ Slip</a></td></tr>';
+     return '<tr><td><b>'+E(pr.mk)+'</b></td><td>'+E(pr.side)+' '+pr.line+'</td><td><b>'+pr.proj+'</b></td><td>'+pc(po)+'</td><td>'+pc(pf)+'</td><td>'+edge(pr.edge)+'</td><td>'+(pr.best?am(pr.best[0])+' <span class="mut sm">'+E(pr.best[1])+'</span>':'—')+'</td><td>'+slipBtn(pr,p)+'</td></tr>';
     }).join("")+'</table></div>'
     +'<div class="mut sm" style="margin-top:4px">'+E(pProps[0].why)+'</div>';
   }
@@ -168,6 +172,7 @@ function openPlayerModal(key,tid){
   mHtml+='</div><div id="cbb-panel-matchup" role="tabpanel" aria-labelledby="cbb-tab-matchup" hidden></div></div>';
   ov.innerHTML=mHtml;
   document.body.appendChild(ov);
+  var pa=ov.querySelector(".slt-pa");if(pa&&window.SLTray)SLTray.mount(pa,{sport:"ncaamb",aid:String(p.id),name:p.n,team:p.ab||p.team,lab:"cbblab"});
   if(window.CBBMatchup){
    CBBMatchup.tabs(ov,"data-cbb-tab");
    var loaded=false, panel=ov.querySelector("#cbb-panel-matchup");
