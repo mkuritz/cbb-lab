@@ -73,3 +73,8 @@ header#v2bar .in{border:0;border-radius:0;background:none}
   .pcards{grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:14px}
   .gl,.grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
 }
+
+/* PPCA-176 preview: mobile sidebar. Pages with the left sidebar get its own toggle in the top bar,
+   so the top-right #v2menu (opens Ask/search) shows a search icon instead of a second hamburger. Desktop unchanged. */
+@media(max-width:1199px){body:has(.sl-side) #v2menu{color:transparent!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eef2fa' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M20 20l-4.2-4.2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:20px 20px}
+body:has(.sl-side) #v2menu[aria-expanded="true"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eef2fa' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}}
