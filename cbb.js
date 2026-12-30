@@ -1,6 +1,6 @@
 (function(){
 var E=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
-var D=null,Q=[],POSTED={};function data(cb){if(D)return cb(D);Q.push(cb);if(Q.length>1)return;Promise.all([fetch("data/cbb.json").then(function(r){return r.json()}),fetch("data/player_tags.json").then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}),fetch("data/posted_lines.json").then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})]).then(function(a){var j=a[0];j.ptags=a[1]||{};POSTED=(a[2]&&a[2].games)||{};D=j;Q.forEach(function(f){f(j)});Q=[]})}
+var D=null,Q=[],POSTED={};function data(cb){if(D)return cb(D);Q.push(cb);if(Q.length>1)return;Promise.all([fetch("data/cbb.json").then(function(r){return r.json()}),fetch("data/player_tags.json").then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}),fetch("https://betlab.sportslabshq.com/data/posted_lines.json?v="+Math.floor(Date.now()/3e5)).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(x){return x&&x.games?x:fetch("data/posted_lines.json").then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})})]).then(function(a){var j=a[0];j.ptags=a[1]||{};POSTED=(a[2]&&a[2].games)||{};D=j;Q.forEach(function(f){f(j)});Q=[]})}
 function ptags(p,tid){if(!D||!D.ptags||!p)return"";var k=(tid||p.tid)+"|"+String(p.n||p.nm||"").toLowerCase().replace(/\*/g,"").replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,"").replace(/[^a-z]/g,"");var a=D.ptags[k]||[];return a.map(function(x){return '<span class="role-pill st">'+(x.k==="top100"?"🏅 ":"⭐ ")+E(x.t)+"</span>"}).join("")}
 function ord(n){var s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
 function fmtT(t){var d=new Date(t);return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"America/New_York"}).toUpperCase()+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"})+" ET"}
@@ -14,7 +14,7 @@ function logo(t,sz){
  return x&&x.logo?'<img class="tl" src="'+E(x.logo)+'" alt="'+E(x.ab||x.team)+'" style="width:'+(sz||20)+'px;height:'+(sz||20)+'px;vertical-align:middle">':'';
 }
 
-/* Real posted lines only (preview Dec 30): a market line/edge is shown only when a real posted
+/* Real posted lines only (Dec 30): published by Bet Lab data/posted_lines.json (CBB game lines job), else local data/posted_lines.json. A market line/edge is shown only when a real posted
    line or book price exists. Otherwise the card says "No line" and shows no edge or entry prompt. */
 function postedLine(u){var g=POSTED[String(u&&u.id)];if(!g||!g.has_line||typeof g.dog_spread!=="number")return null;var n=Math.round(g.dog_spread*10)/10;return {txt:(n>0?"+":"")+n.toFixed(1),book:/^Book [A-Z]$/.test(g.book||"")?g.book:""}}
 function mktHtml(u){var p=postedLine(u);return p?'<span class="mut sm">(Mkt '+p.txt+(p.book?' · '+p.book:'')+')</span>':'<span class="mut sm" data-no-line="1">(Mkt: No line)</span>'}
