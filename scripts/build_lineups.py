@@ -82,6 +82,8 @@ def build_team(team, roster, cache, before=None):
             g = max(1, s["g"])
             d.update({"gp": s["g"], "gs": s["gs"] if s["has_flag"] else None, "mpg": round(s["min"] / g, 1), "ppg": round(s["pts"] / g, 1),
                       "rpg": round(s["reb"] / g, 1), "apg": round(s["ast"] / g, 1)})
+        if ros:
+            d["on_roster"] = bool(r)
         if m:
             d["proj"] = {"min": m.get("proj_min"), "pts": m.get("proj_pts"), "reb": m.get("proj_reb"), "ast": m.get("proj_ast")}
         return d
@@ -113,6 +115,24 @@ def build_team(team, roster, cache, before=None):
     left = [m["n"] for m in model[:9] if ros and not meta(str(m["id"]), m["n"])]
     if left:
         flags["not_on_roster"] = left[:6]
+    # Availability (display-only): current-roster players with real minutes (>= 8 a game) who have no box-score row in
+    # the team's last 2 games. Box scores list only players who played, so this is "not in the last 2 box scores",
+    # not a confirmed injury. Needs >= 4 team games on file.
+    if ros and len(games) >= 4:
+        seen = set()
+        for _, _, rows in games[:2]:
+            seen.update(rows)
+        mins_all = {}
+        for _, _, rows in games[2:2 + LAST_N + 3]:
+            for aid, (mi, *_r) in rows.items():
+                mins_all.setdefault(aid, []).append(mi)
+        av = []
+        for aid, v in mins_all.items():
+            if aid in ros and aid not in seen and len(v) >= 2 and sum(v) / len(v) >= 8:
+                av.append({"id": aid, "n": ros[aid][1], "mpg": round(sum(v) / len(v), 1),
+                           "tag": "Missed last 2" if sum(v) / len(v) >= 15 else "Not in last 2 box scores"})
+        av.sort(key=lambda x: -x["mpg"])
+        flags["availability"] = av[:6]
     sp = [player(a) for a in starters]
     sp.sort(key=lambda p: (POS_ORDER.get((p["pos"] or "G")[:1], 1), height_in(p["ht"]) or 0))
     return {"basis": basis, "games": len(last), "roster_n": len(ros), "starters": sp, "rotation": [player(a) for a in rotation], "flags": flags}

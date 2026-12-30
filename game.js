@@ -65,10 +65,11 @@
   function seedOf(id) { var s = 0, t = String(id); for (var i = 0; i < t.length; i++) s = (s * 31 + t.charCodeAt(i)) >>> 0; return s || 1; }
   function fmtAsof(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET'; }
   function statLine(p) { if (!p || p.mpg == null) return p && p.proj && p.proj.pts != null ? 'Preseason: ' + p.proj.min + ' min · ' + p.proj.pts + ' pts' : ''; return p.mpg + ' min · ' + p.ppg + ' pts · ' + p.rpg + ' reb · ' + p.apg + ' ast'; }
+  var ctxLa = null, ctxLh = null;
   function playerCell(p, tid, side) {
     if (!p) return '<div class="gm-p ' + side + '"><span class="mut">—</span></div>';
     var nm = '<a href="#" class="plink" data-cbb-player="' + E(p.id) + '" data-cbb-tid="' + E(tid) + '" style="color:inherit">' + E(p.n) + '</a>';
-    return '<div class="gm-p ' + side + '"><b>' + nm + '</b><span class="mut">' + E([p.pos, p.ht, p.yr].filter(Boolean).join(' · ')) + '</span><br><span class="mut">' + E(statLine(p)) + (p.gs != null ? ' · started ' + p.gs + ' of ' + p.gp : '') + '</span></div>';
+    return '<div class="gm-p ' + side + '"><b>' + nm + '</b><span class="mut">' + E([p.pos, p.ht, p.yr].filter(Boolean).join(' · ')) + availPill(p, side === 'a' ? ctxLa : ctxLh) + '</span><br><span class="mut">' + E(statLine(p)) + (p.gs != null ? ' · started ' + p.gs + ' of ' + p.gp : '') + '</span></div>';
   }
   function bar(label, a, h, hiBetter, fmt, rkA, rkH) {
     if (a == null || h == null) return '';
@@ -89,22 +90,88 @@
     return o;
   }
 
+  /* Preview Dec 20: availability pills (dark rounded), projected-starter fallback from cbb.json, ratings freshness note. */
+  var PILL = 'display:inline-block;border-radius:999px;padding:1px 8px;margin-left:4px;font-size:10px;font-weight:800;background:#3a2d0b;border:1px solid #6b5316;color:#ffd77a;vertical-align:middle';
+  function availMap(L) {
+    var m = {}; if (!L || !L.flags) return m;
+    (L.flags.availability || []).forEach(function (x) { m[String(x.id)] = x.tag; m['n:' + x.n] = x.tag; });
+    (L.flags.missed_recent || []).forEach(function (n) { if (!m['n:' + n]) m['n:' + n] = 'Missed last 2'; });
+    return m;
+  }
+  function availPill(p, L) {
+    if (!p) return '';
+    var m = availMap(L), tag = m[String(p.id)] || m['n:' + p.n];
+    if (!tag && p.on_roster === false) tag = 'Not on current roster';
+    return tag ? '<span class="gm-avail" style="' + PILL + '">' + E(tag) + '</span>' : '';
+  }
+  function availListHtml(L, name) {
+    var av = L && L.flags && L.flags.availability;
+    if (!av || !av.length) return '';
+    return '<div class="gm-avail-list" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="mut sm"><b>' + E(name) + '</b> availability:</span>'
+      + av.map(function (x) { return '<span style="border-radius:999px;background:#16213a;border:1px solid #2b3b5c;padding:3px 10px;font-size:12px">' + E(x.n) + ' <span class="mut">' + x.mpg + ' min</span><span style="' + PILL + '">' + E(x.tag) + '</span></span>'; }).join('')
+      + '</div>';
+  }
+  function po(p) { var q = (p.pos || 'G').charAt(0); return q === 'G' ? 0 : q === 'C' ? 2 : 1; }
+  /* When data/lineups.json has no entry for a team: the projected starters already published in cbb.json
+     (the slate card's starters for this game, else the team's projected rotation). */
+  function fallbackLineup(t, gStarters) {
+    var rot = t.rot || [], byId = {}; rot.forEach(function (m) { byId[String(m.id)] = m; });
+    function conv(m, s) {
+      s = s || {};
+      return { id: String(m.id || s.id), n: m.n || s.n, pos: m.pos || s.pos || '', ht: m.ht || '', yr: m.yr_short || '',
+               proj: { min: m.proj_min != null ? m.proj_min : s.min, pts: m.proj_pts != null ? m.proj_pts : s.pts, reb: m.proj_reb != null ? m.proj_reb : s.reb, ast: m.proj_ast != null ? m.proj_ast : s.ast } };
+    }
+    var st = [], ids = {};
+    if (gStarters && gStarters.length) gStarters.slice(0, 5).forEach(function (s) { var m = byId[String(s.id)] || {}; st.push(conv(m.n ? m : s, s)); ids[String(s.id)] = 1; });
+    if (st.length < 5) {
+      var pool = rot.filter(function (m) { return m.starter; }); if (pool.length < 5) pool = rot;
+      pool.forEach(function (m) { if (st.length < 5 && !ids[String(m.id)]) { st.push(conv(m)); ids[String(m.id)] = 1; } });
+    }
+    if (!st.length) return null;
+    st.sort(function (x, y) { return po(x) - po(y) || (inches(x.ht) || 0) - (inches(y.ht) || 0); });
+    var bench = rot.filter(function (m) { return !ids[String(m.id)]; }).sort(function (x, y) { return (y.proj_min || 0) - (x.proj_min || 0); }).slice(0, 5).map(function (m) { return conv(m); });
+    return { basis: 'projected starters from the published rotation (no recent-game lineup on file)', games: 0, starters: st, rotation: bench, flags: {}, fallback: true };
+  }
+  function dayOf(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }); }
+  function ratingsNote(D) {
+    var asof = fmtAsof(D.ratings_current_utc || D.ratings_as_of);
+    return asof ? ' Team ratings updated ' + E(asof) + '.' : '';
+  }
+  function curLine(t) {
+    var c = t && t.cur; if (!c) return '';
+    return '<div class="gm-cur mut sm" style="margin-top:3px">Current ratings: #' + E(c.rk) + ' · Off ' + c.adjO.toFixed(1) + ' (#' + E(c.adjO_rk) + ') · Def ' + c.adjD.toFixed(1) + ' (#' + E(c.adjD_rk) + ') · Tempo ' + c.adjT.toFixed(1) + '</div>';
+  }
+  function currentRatingsHtml(D, a, h) {
+    if (!(a && a.cur) && !(h && h.cur)) return '';
+    var row = function (label, ka, fmt) {
+      var f = fmt || function (v) { return v.toFixed(1); };
+      var va = a.cur ? f(a.cur[ka]) : '—', vh = h.cur ? f(h.cur[ka]) : '—';
+      return '<div class="gm-bar"><div style="display:flex;justify-content:flex-end"><span class="v">' + E(va) + '</span></div><div class="m">' + E(label) + '</div><div><span class="v">' + E(vh) + '</span></div></div>';
+    };
+    var when = fmtAsof(D.ratings_current_utc), lines = dayOf(D.ratings_lines_as_of || D.ratings_as_of);
+    return '<div class="gm-current" style="margin-top:12px;border-top:1px solid #1f2a44;padding-top:8px"><div class="mut sm"><b>Current ratings</b>' + (when ? ' · barttorvik.com table pulled ' + E(when) : '') + (lines ? ' · game-lines ratings as of ' + E(lines) : '') + '. The comparison above uses the stored season ratings behind the model.</div>'
+      + row('Overall rank', 'rk', function (v) { return '#' + v; }) + row('Offense (pts/100)', 'adjO') + row('Defense (pts/100)', 'adjD') + row('Tempo', 'adjT') + '</div>';
+  }
+
   function render(el, ctx) {
     var D = ctx.D, g = ctx.g, sg = ctx.sg, a = ctx.away, h = ctx.home, LN = ctx.LN, now = ctx.now || new Date();
     var neutral = g ? !!g.neutral : !!(sg && sg.neutral), start = g ? g.start : sg.start;
     var mdl = g && g.spread_home != null ? { spread_home: g.spread_home, total: g.total, pace: g.pace, home_win: g.home_win, src: g.model_src || 'published' } : model(a, h, neutral);
     var sim = simulate(mdl.spread_home, mdl.total, seedOf(ctx.id), N_SIM);
     var La = LN && LN.teams && LN.teams[a.espnId], Lh = LN && LN.teams && LN.teams[h.espnId];
+    if (!La || !La.starters || !La.starters.length) La = fallbackLineup(a, g && g.away_starters) || La;
+    if (!Lh || !Lh.starters || !Lh.starters.length) Lh = fallbackLineup(h, g && g.home_starters) || Lh;
     var started = new Date(start) <= now, final = sg && sg.kind === 'final';
     var pill = final ? '<span class="gm-pill fin">Final</span>' : started ? '<span class="gm-pill live" id="gm-status">In progress or just ended</span>' : '<span class="gm-pill">' + E(CBB.fmtT(start)) + '</span>';
     var score = final ? '<div class="gm-score">' + sg.awayScore + ' – ' + sg.homeScore + '</div>' : '<div class="gm-score" id="gm-score" style="display:none"></div>';
     var spTxt = mdl.spread_home === 0 ? 'PK' : mdl.spread_home < 0 ? h.ab + ' ' + mdl.spread_home : a.ab + ' ' + (-mdl.spread_home);
     var projH = Math.round((mdl.total - mdl.spread_home) / 2), projA = Math.round((mdl.total + mdl.spread_home) / 2);
-    var tm = function (t, side) { return '<div class="gm-team ' + side + '">' + (side === 'a' ? CBB.logo(t.id, 40) : '') + '<div style="min-width:0"><b>' + (t.ap ? '<span class="ap-tag">#' + t.ap + '</span> ' : '') + '<a href="team.html?id=' + t.id + '" style="color:inherit;text-decoration:none">' + E(t.team) + '</a></b><div class="mut">' + E(t.conf || '') + (t.torvikRk ? ' · rating rank ' + t.torvikRk : '') + '</div></div>' + (side === 'h' ? CBB.logo(t.id, 40) : '') + '</div>'; };
+    var tm = function (t, side) { return '<div class="gm-team ' + side + '">' + (side === 'a' ? CBB.logo(t.id, 40) : '') + '<div style="min-width:0"><b>' + (t.ap ? '<span class="ap-tag">#' + t.ap + '</span> ' : '') + '<a href="team.html?id=' + t.id + '" style="color:inherit;text-decoration:none">' + E(t.team) + '</a></b><div class="mut">' + E(t.conf || '') + (t.torvikRk ? ' · rating rank ' + t.torvikRk : '') + '</div></div>' + curLine(t) + (side === 'h' ? CBB.logo(t.id, 40) : '') + '</div>'; };
     var html = '<div class="card"><div class="gm-hd">' + tm(a, 'a') + '<div class="gm-mid">' + pill + score + '<div class="mut sm" style="margin-top:4px">' + (neutral ? 'Neutral site' : 'at ' + E(h.team)) + '</div></div>' + tm(h, 'h') + '</div>'
       + '<div class="mut sm" style="margin-top:10px;text-align:center">' + E(CBB.fmtT(start)) + (g && g.venue ? ' · ' + E(g.venue) : '') + (g && g.tv ? ' · 📺 ' + E(g.tv) : '') + '</div>'
       + '<div style="text-align:center;margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="chip" href="https://betlab.sportslabshq.com/index.html#sport=ncaamb" style="text-decoration:none">🔴 Live view in Bet Lab →</a><a class="chip" href="props.html?game=' + E(ctx.id) + '" style="text-decoration:none">Player props for this game →</a></div></div>';
 
+    ctxLa = La; ctxLh = Lh;
     var pr = pairs(La ? La.starters : [], Lh ? Lh.starters : []);
     html += '<div class="card"><h3 style="margin:0 0 4px">Projected starters · who guards whom</h3><div class="gm-note">Matched by position, then size. ' + (La ? E(a.ab) + ': ' + E(La.basis) + '. ' : '') + (Lh ? E(h.ab) + ': ' + E(Lh.basis) + '. ' : '') + (LN ? 'Stats are per game over those games. Roster list updated ' + E(fmtAsof(LN.roster_asof) || 'recently') + '.' : '') + '</div>'
       + '<div class="gm-vs" style="border-top:0;margin-top:8px"><div class="mut sm"><b>' + E(a.ab) + '</b></div><div></div><div class="mut sm" style="text-align:right"><b>' + E(h.ab) + '</b></div></div>'
@@ -112,7 +179,7 @@
         var ed = p.edges.map(function (e) { return '<span>' + E((e.side === 'a' ? a.ab : h.ab) + ' · ' + e.txt) + '</span>'; }).join('');
         return '<div class="gm-vs">' + playerCell(p.a, a.id, 'a') + '<div class="gm-edge">' + (ed || '<span style="background:none;color:#586681">even</span>') + '</div>' + playerCell(p.h, h.id, 'h') + '</div>';
       }).join('') : '<p class="mut">No lineup data for this game yet.</p>')
-      + flagsHtml(La, a.team) + flagsHtml(Lh, h.team)
+      + flagsHtml(La, a.team) + flagsHtml(Lh, h.team) + availListHtml(La, a.team) + availListHtml(Lh, h.team)
       + '<div class="gm-grid" style="margin-top:10px"><div><div class="mut sm"><b>' + E(a.ab) + ' bench</b></div>' + benchHtml(La) + '</div><div><div class="mut sm"><b>' + E(h.ab) + ' bench</b></div>' + benchHtml(Lh) + '</div></div></div>';
 
     var binLabels = ['≤ -30', '', '', '', '', '', '0', '', '', '', '', '', '≥ 30'], mx = Math.max.apply(null, sim.bins) || 1;
@@ -128,7 +195,7 @@
       + bar('Tempo', a.adjT, h.adjT, true, function (v) { return v.toFixed(1); })
       + bar('eFG%', a.efg, h.efg, true) + bar('3-pt rate', a.threeRate, h.threeRate, true) + bar('Off. reb %', a.orbPct, h.orbPct, true)
       + bar('Turnover %', a.tovRate, h.tovRate, false) + bar('FT rate', a.ftr, h.ftr, true) + bar('Press (stl+blk/40)', a.havoc40, h.havoc40, true);
-    html += '<div class="card"><h3 style="margin:0 0 4px">Team comparison</h3><div class="gm-note">' + E(a.ab) + ' on the left, ' + E(h.ab) + ' on the right. The brighter number is the stronger side. Ratings: barttorvik.com.</div>' + cmpRows + '</div>';
+    html += '<div class="card"><h3 style="margin:0 0 4px">Team comparison</h3><div class="gm-note">' + E(a.ab) + ' on the left, ' + E(h.ab) + ' on the right. The brighter number is the stronger side. Ratings: barttorvik.com.' + ratingsNote(D) + '</div>' + cmpRows + currentRatingsHtml(D, a, h) + '</div>';
 
     var props = (D.props || []).filter(function (p) { return String(p.gid) === String(ctx.id); }).sort(function (x, y) { return (y.edge || 0) - (x.edge || 0); }).slice(0, 5);
     if (props.length) html += '<div class="card"><h3 style="margin:0 0 6px">Top projected props</h3>' + props.map(function (p) { return '<div class="row" style="padding:5px 0;border-top:1px solid #1f2a44"><span><b>' + E(p.nm) + '</b> <span class="mut">(' + E(p.ab) + ')</span></span><span>' + (window.CBB && CBB.propPriced && CBB.propPriced(p) ? E(p.side) + ' ' + p.line + ' ' : '') + E(p.mk) + (window.CBB && CBB.propPriced && CBB.propPriced(p) ? '' : ' · No line') + ' <span style="color:#8ee04a;font-weight:800">(proj ' + p.proj + ')</span></span></div>'; }).join('') + '<p class="gm-note" style="margin:8px 0 0">These are model projections, not posted prices. Open the props page for the full list.</p></div>';
@@ -149,7 +216,7 @@
     var id = new URLSearchParams(location.search).get('id');
     var get = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
     CBB.data(function (D) {
-      Promise.all([get('data/lineups.json'), get('data/schedule_snapshot.json')]).then(function (res) {
+      Promise.all([get('data/lineups.json?v=' + encodeURIComponent(D.slate_updated || D.built || '')), get('data/schedule_snapshot.json')]).then(function (res) {
         var LN = res[0], snap = res[1], g = (D.games || []).find(function (x) { return String(x.id) === String(id); }) || null, sg = snap && snap.games ? snap.games[String(id)] : null;
         if (!g && !sg) { el.innerHTML = '<div class="card"><h3>Game not found</h3><p class="mut">That game is not in the schedule on file. <a href="index.html">Back to Matchups &amp; Slate</a></p></div>'; return; }
         var byEspn = {}; D.teams.forEach(function (t) { if (t.espnId) byEspn[String(t.espnId)] = t; });
