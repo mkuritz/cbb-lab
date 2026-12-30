@@ -131,7 +131,7 @@
     html += '<div class="card"><h3 style="margin:0 0 4px">Team comparison</h3><div class="gm-note">' + E(a.ab) + ' on the left, ' + E(h.ab) + ' on the right. The brighter number is the stronger side. Ratings: barttorvik.com.</div>' + cmpRows + '</div>';
 
     var props = (D.props || []).filter(function (p) { return String(p.gid) === String(ctx.id); }).sort(function (x, y) { return (y.edge || 0) - (x.edge || 0); }).slice(0, 5);
-    if (props.length) html += '<div class="card"><h3 style="margin:0 0 6px">Top projected props</h3>' + props.map(function (p) { return '<div class="row" style="padding:5px 0;border-top:1px solid #1f2a44"><span><b>' + E(p.nm) + '</b> <span class="mut">(' + E(p.ab) + ')</span></span><span>' + E(p.side) + ' ' + p.line + ' ' + E(p.mk) + ' <span style="color:#8ee04a;font-weight:800">(proj ' + p.proj + ')</span></span></div>'; }).join('') + '<p class="gm-note" style="margin:8px 0 0">These are model projections, not posted prices. Open the props page for the full list.</p></div>';
+    if (props.length) html += '<div class="card"><h3 style="margin:0 0 6px">Top projected props</h3>' + props.map(function (p) { return '<div class="row" style="padding:5px 0;border-top:1px solid #1f2a44"><span><b>' + E(p.nm) + '</b> <span class="mut">(' + E(p.ab) + ')</span></span><span>' + (window.CBB && CBB.propPriced && CBB.propPriced(p) ? E(p.side) + ' ' + p.line + ' ' : '') + E(p.mk) + (window.CBB && CBB.propPriced && CBB.propPriced(p) ? '' : ' · No line') + ' <span style="color:#8ee04a;font-weight:800">(proj ' + p.proj + ')</span></span></div>'; }).join('') + '<p class="gm-note" style="margin:8px 0 0">These are model projections, not posted prices. Open the props page for the full list.</p></div>';
     el.innerHTML = html;
   }
 

@@ -1,6 +1,6 @@
 (function(){
 var E=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
-var D=null,Q=[];function data(cb){if(D)return cb(D);Q.push(cb);if(Q.length>1)return;Promise.all([fetch("data/cbb.json").then(function(r){return r.json()}),fetch("data/player_tags.json").then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})]).then(function(a){var j=a[0];j.ptags=a[1]||{};D=j;Q.forEach(function(f){f(j)});Q=[]})}
+var D=null,Q=[],POSTED={};function data(cb){if(D)return cb(D);Q.push(cb);if(Q.length>1)return;Promise.all([fetch("data/cbb.json").then(function(r){return r.json()}),fetch("data/player_tags.json").then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}),fetch("data/posted_lines.json").then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})]).then(function(a){var j=a[0];j.ptags=a[1]||{};POSTED=(a[2]&&a[2].games)||{};D=j;Q.forEach(function(f){f(j)});Q=[]})}
 function ptags(p,tid){if(!D||!D.ptags||!p)return"";var k=(tid||p.tid)+"|"+String(p.n||p.nm||"").toLowerCase().replace(/\*/g,"").replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,"").replace(/[^a-z]/g,"");var a=D.ptags[k]||[];return a.map(function(x){return '<span class="role-pill st">'+(x.k==="top100"?"🏅 ":"⭐ ")+E(x.t)+"</span>"}).join("")}
 function ord(n){var s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
 function fmtT(t){var d=new Date(t);return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"America/New_York"}).toUpperCase()+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"})+" ET"}
@@ -13,6 +13,15 @@ function logo(t,sz){
  var x=Array.isArray(D.teams)?D.teams.find(function(r){return r.id==t}):D.teams[t];
  return x&&x.logo?'<img class="tl" src="'+E(x.logo)+'" alt="'+E(x.ab||x.team)+'" style="width:'+(sz||20)+'px;height:'+(sz||20)+'px;vertical-align:middle">':'';
 }
+
+/* Real posted lines only (preview Dec 30): a market line/edge is shown only when a real posted
+   line or book price exists. Otherwise the card says "No line" and shows no edge or entry prompt. */
+function postedLine(u){var g=POSTED[String(u&&u.id)];if(!g||!g.has_line||typeof g.dog_spread!=="number")return null;var n=Math.round(g.dog_spread*10)/10;return {txt:(n>0?"+":"")+n.toFixed(1),book:/^Book [A-Z]$/.test(g.book||"")?g.book:""}}
+function mktHtml(u){var p=postedLine(u);return p?'<span class="mut sm">(Mkt '+p.txt+(p.book?' · '+p.book:'')+')</span>':'<span class="mut sm" data-no-line="1">(Mkt: No line)</span>'}
+function propPriced(p){return !!(p&&p.best&&p.best[0]!=null)}
+function propLine(p){return propPriced(p)?E(p.side)+' '+p.line:'No line'}
+function propSlip(pr,p){return propPriced(pr)?slipBtn(pr,p):''}
+function propEdge(p){return propPriced(p)?edge(p.edge):'<span class="edge" data-no-line="1" title="No posted price, so no edge is shown">No line</span>'}
 function edge(e){return e==null?'<span class="edge" title="Model edge, not a market price">MODEL EDGE —</span>':'<span class="edge '+(e>=0?"p":"n")+'" title="Model edge, not a market price">MODEL EDGE '+(e>=0?"+":"")+(e*100).toFixed(1)+'%</span>'}
 function badgesHtml(arr){
  if(!arr||!arr.length)return"";
@@ -39,7 +48,7 @@ try{
 function saveK(){try{localStorage.setItem("sl_cbb_kelly",JSON.stringify(KS));localStorage.setItem("sl_bankroll",String(KS.bk));if(KS.m>0)localStorage.setItem("sl_kelly",String(KS.m))}catch(e){}}
 function kellyBar(el,cb){
  if(!el)return;
- el.innerHTML='<div class="kbar"><label>💰 Bankroll ($)<input type="number" id="cbb-bk" min="50" step="50" value="'+KS.bk+'"></label><div class="kbtns" role="group" aria-label="Kelly multiplier">'+[[0.25,"0.25x Kelly"],[0.5,"0.5x Kelly"],[1.0,"1.0x Full"],[0,"Flat 1%"]].map(function(x){return '<button type="button" data-km="'+x[0]+'" class="'+(KS.m===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")+'</div><span class="mut sm" style="margin-left:auto">Exact $ stake &amp; model vs. model fair line (model edge) on every prop (capped at 5% bankroll)</span></div>';
+ el.innerHTML='<div class="kbar"><label>💰 Bankroll ($)<input type="number" id="cbb-bk" min="50" step="50" value="'+KS.bk+'"></label><div class="kbtns" role="group" aria-label="Kelly multiplier">'+[[0.25,"0.25x Kelly"],[0.5,"0.5x Kelly"],[1.0,"1.0x Full"],[0,"Flat 1%"]].map(function(x){return '<button type="button" data-km="'+x[0]+'" class="'+(KS.m===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")+'</div><span class="mut sm" style="margin-left:auto">Stake and edge appear only on props with a posted price; props without one show "No line"</span></div>';
  var inp=el.querySelector("#cbb-bk");
  if(inp)inp.onchange=function(){var v=Math.max(10,parseFloat(inp.value)||1000);KS.bk=v;saveK();if(cb)cb()};
  el.querySelectorAll("[data-km]").forEach(function(b){b.onclick=function(){KS.m=parseFloat(b.getAttribute("data-km"));saveK();kellyBar(el,cb);if(cb)cb()}});
@@ -157,7 +166,7 @@ function openPlayerModal(key,tid){
     +'<div class="card wrap" style="padding:0"><table><tr><th>Market</th><th>Line</th><th>Our Proj</th><th>Ours</th><th>Model Fair</th><th>Model Edge</th><th>Best</th><th>Slip</th></tr>'
     +pProps.map(function(pr){
      var po=pr.side==="Over"?pr.ours:(1-pr.ours),pf=pr.side==="Over"?pr.fair:(1-pr.fair);
-     return '<tr><td><b>'+E(pr.mk)+'</b></td><td>'+E(pr.side)+' '+pr.line+'</td><td><b>'+pr.proj+'</b></td><td>'+pc(po)+'</td><td>'+pc(pf)+'</td><td>'+edge(pr.edge)+'</td><td>'+(pr.best?am(pr.best[0])+' <span class="mut sm">'+E(pr.best[1])+'</span>':'—')+'</td><td>'+slipBtn(pr,p)+'</td></tr>';
+     return '<tr><td><b>'+E(pr.mk)+'</b></td><td>'+propLine(pr)+'</td><td><b>'+pr.proj+'</b></td><td>'+pc(po)+'</td><td>'+pc(pf)+'</td><td>'+propEdge(pr)+'</td><td>'+(pr.best?am(pr.best[0])+' <span class="mut sm">'+E(pr.best[1])+'</span>':'—')+'</td><td>'+propSlip(pr,p)+'</td></tr>';
     }).join("")+'</table></div>'
     +'<div class="mut sm" style="margin-top:4px">'+E(pProps[0].why)+'</div>';
   }
@@ -201,7 +210,7 @@ document.addEventListener("click",function(e){
  }
 });
 
-window.CBB={ptags:ptags,data:data,E:E,ord:ord,fmtT:fmtT,am:am,pc:pc,head:head,logo:logo,edge:edge,ini:ini,badgesHtml:badgesHtml,roleBadge:roleBadge,kellyBar:kellyBar,stakeHtml:stakeHtml,openPlayerModal:openPlayerModal};
+window.CBB={ptags:ptags,data:data,E:E,ord:ord,fmtT:fmtT,am:am,pc:pc,head:head,logo:logo,edge:edge,postedLine:postedLine,mktHtml:mktHtml,propPriced:propPriced,propLine:propLine,propEdge:propEdge,propSlip:propSlip,ini:ini,badgesHtml:badgesHtml,roleBadge:roleBadge,kellyBar:kellyBar,stakeHtml:stakeHtml,openPlayerModal:openPlayerModal};
 function bar(){if(document.getElementById("v2bar"))return;var C=window.SLTOP;if(!C)return;var pg=(location.pathname.split("/").pop()||"index.html").replace(".html","");if(pg=="player")pg="players";
  var b=document.createElement("header");b.id="v2bar";b.setAttribute("role","banner");
  var sp=C.sports.map(function(x){return x[2]==C.cur?'<a class="on" aria-current="page" href="'+x[1]+'">'+x[0]+'</a>':'<a href="'+x[1]+'" data-sp="'+x[2]+'">'+x[0]+'</a>'}).join("");

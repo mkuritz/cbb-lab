@@ -151,7 +151,7 @@ function renderUpsetBin(limit){
     +'<div style="text-align:right"><b class="pos" style="font-size:15px">'+wDog+'% Win</b> <span class="mut sm">(Fair '+CBB.am(u.fair_dog_ml)+')</span></div></div>'
     +'<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px">'
     +'<span class="mut">vs '+(u.fav_rk?'<span class="ap-tag">#'+u.fav_rk+'</span>':'')+CBB.logo(u.fav_id,16)+' <a href="team.html?id='+u.fav_id+'" style="color:inherit;font-weight:700">'+E(u.fav)+'</a> ('+E(u.fav_conf)+')</span>'
-    +'<span>SL Line: <b>'+E(u.dog_ab)+' '+E(u.sl_spread_dog)+'</b> <span class="mut sm">(Mkt '+E(u.mkt_spread_dog)+')</span></span></div>'
+    +'<span>SL Line: <b>'+E(u.dog_ab)+' '+E(u.sl_spread_dog)+'</b> '+CBB.mktHtml(u)+'</span></div>'
     +'<div style="background:#0a1324;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px">'
     +u.triggers.map(function(tr){return '<div style="padding:1.5px 0">• '+E(tr)+'</div>'}).join("")
     +'</div>'
@@ -365,7 +365,7 @@ function drawGames(){
   var sp=g.spread_home==0?"PK":g.spread_home<0?(g.home+" "+g.spread_home):(g.away+" -"+g.spread_home);
   var tp=(g.top_props||[]).slice(0,2);
   var tpHtml=tp.length?'<div class="gm-props-mini"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><span class="mut" style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em">🎯 Top Projected Player Props</span><a href="props.html?game='+E(g.id)+'" style="font-size:10.5px;color:#38d0f0;font-weight:800;text-decoration:none">Game Props →</a></div>'+tp.map(function(p){
-   return '<div class="gp-row"><span><a href="#" class="plink" data-cbb-player="'+E(p.aid||p.nm)+'" style="color:inherit;font-weight:700">'+E(p.nm)+'</a> <span class="mut">('+E(p.ab)+' · '+p.proj_min+'m · '+p.usg+'% USG)</span></span><span><b>'+E(p.side)+' '+p.line+' '+E(p.mk)+'</b> <span style="color:#8ee04a;font-weight:800">(Proj '+p.proj+')</span></span></div>';
+   return '<div class="gp-row"><span><a href="#" class="plink" data-cbb-player="'+E(p.aid||p.nm)+'" style="color:inherit;font-weight:700">'+E(p.nm)+'</a> <span class="mut">('+E(p.ab)+' · '+p.proj_min+'m · '+p.usg+'% USG)</span></span><span><b>'+(CBB.propPriced(p)?E(p.side)+' '+p.line+' ':'')+E(p.mk)+(CBB.propPriced(p)?'':' · No line')+'</b> <span style="color:#8ee04a;font-weight:800">(Proj '+p.proj+')</span></span></div>';
   }).join("")+'</div>':'';
   return '<div class="card gm" data-game-id="'+E(g.id)+'" style="margin:0;background:var(--panel2)"><div class="mut sm">'+CBB.fmtT(g.start)+(g.neutral?" · Neutral":"")+(g.tv?" · 📺 "+E(g.tv):"")+'</div>'
    +'<div class="row"><b>'+(g.away_rk?'<span class="ap-tag">#'+g.away_rk+'</span>':'')+(g.away_tid?CBB.logo(g.away_tid,18)+' <a href="team.html?id='+g.away_tid+'" style="color:inherit;text-decoration:none">'+E(g.away_name)+'</a>':E(g.away_name))+'</b><span class="mut sm">'+E(g.away_conf||"")+'</span><b>'+Math.round((1-g.home_win)*100)+'%</b></div>'
