@@ -201,7 +201,14 @@ function round1(x){return Math.round((x||0)*10)/10}
 
 function renderHurdlesView(){
  var q=(document.getElementById("q-search").value||"").toLowerCase().trim();
- var H=(D.prop_hurdles||[]).filter(function(h){
+ var HS=(D.prop_hurdles||[]).slice();
+ if(!HURDLE_CAT){   // All Hurdles: one row per player (his strongest hurdle)
+  var seenP={},best=[];
+  HS.sort(function(a,b){var ra=(a.l10_hits||0)/Math.max(1,a.l10_n||10), rb=(b.l10_hits||0)/Math.max(1,b.l10_n||10); return (b.p_hit-a.p_hit)||(rb-ra)});
+  HS.forEach(function(h){var k=String(h.id||h.n);if(seenP[k])return;seenP[k]=1;best.push(h)});
+  HS=best;
+ }
+ var H=HS.filter(function(h){
   if(cf.value&&h.conf!==cf.value)return false;
   if(HURDLE_CAT&&h.cat!==HURDLE_CAT)return false;
   if(QF==="top25"&&!h.ap)return false;
@@ -211,14 +218,14 @@ function renderHurdlesView(){
  return '<div class="card" style="margin-bottom:14px">'
   +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'
   +'<div><h3 style="margin:0">🔥 Team Usage Rate Leaders &amp; "Prop Hurdles That Keep Rolling" ('+H.length+')</h3>'
-  +'<span class="mut sm">High-minute, high-usage alpha options projected to clear their milestone statistical hurdles at a 70%–92% clip · Tap any player for full scouting &amp; efficiency splits</span></div>'
+  +'<span class="mut sm">High-minute, high-usage players who have cleared their milestone statistical hurdle in at least 70% of their completed games this season, counted from actual box scores · Tap any player for full scouting &amp; efficiency splits</span></div>'
   +'<div class="grib" style="margin:0">'
   +[["","All Hurdles"],["PTS","🏀 10+ / 15+ Points"],["REB","💪 6+ Rebounds"],["AST","🎯 4+ Assists"],["PRA","⚡ 22+ PRA"],["3PM","🏹 2+ 3PM"]].map(function(x){
    return '<button type="button" data-hcat="'+x[0]+'" class="'+(HURDLE_CAT===x[0]?"on":"")+'">'+x[1]+'</button>';
   }).join("")
   +'</div></div>'
-  +'<div class="wrap" style="margin-top:8px"><table><tr><th>#</th><th>Player</th><th>Class · Origin</th><th>Team &amp; Conf</th><th>Proj Min (Share)</th><th>Usage Rate (USG%)</th><th>Rolling Prop Hurdle</th><th>Our Proj</th><th>Hit Prob (Fair)</th><th>Est L10 / Prior Hit</th><th>Full P / R / A</th></tr>'
-  +H.slice(0,110).map(function(h,i){
+  +'<div class="wrap" style="margin-top:8px"><table><tr><th>#</th><th>Player</th><th>Class · Origin</th><th>Team &amp; Conf</th><th>Proj Min (Share)</th><th>Usage Rate (USG%)</th><th>Rolling Prop Hurdle</th><th>Our Proj</th><th>Season Hit Rate (Fair)</th><th>Last 10 / Season Hits</th><th>Full P / R / A</th></tr>'
+  +H.slice(0,200).map(function(h,i){
    return '<tr><td>'+(i+1)+'</td><td>'+CBB.head(h.id,h.n,h.hs,"#38d0f0",28)+' <a href="#" class="plink" data-cbb-player="'+E(h.id||h.n)+'" data-cbb-tid="'+h.tid+'" style="color:inherit;font-weight:800">'+E(h.n)+'</a>'+(h.nba_tier?' <span class="nba-pill">🏀 '+E(h.nba_tier)+'</span>':'')+'</td>'
     +'<td><b>'+E(h.yr_short)+'</b> · <span class="mut sm">'+E(h.origin)+(h.prev_team?' ('+E(h.prev_team)+')':'')+'</span></td>'
     +'<td>'+(h.ap?'<span class="ap-tag">#'+h.ap+'</span>':'')+CBB.logo(h.tid,16)+' <a href="team.html?id='+h.tid+'" style="color:inherit">'+E(h.team)+'</a> <span class="mut sm">'+E(h.conf)+'</span></td>'

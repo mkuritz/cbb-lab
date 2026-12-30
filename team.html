@@ -38,7 +38,7 @@ var rotHtml=(t.rot&&t.rot.length)?'<div class="card wrap"><h3>🏀 Complete 2026
 }).join("")+'</table></div>':'';
 
 var tHurdles=(D.prop_hurdles||[]).filter(function(h){return h.tid===t.id});
-var hHtml=tHurdles.length?'<div class="card wrap"><h3>🔥 Team Prop Hurdles That Keep Rolling ('+tHurdles.length+')</h3><table><tr><th>Player</th><th>Class</th><th>Proj Min</th><th>USG%</th><th>Prop Hurdle</th><th>Our Proj</th><th>Hit Prob (Fair)</th><th>Est L10 / Prior</th></tr>'+tHurdles.map(function(h){
+var hHtml=tHurdles.length?'<div class="card wrap"><h3>🔥 Team Prop Hurdles That Keep Rolling ('+tHurdles.length+')</h3><table><tr><th>Player</th><th>Class</th><th>Proj Min</th><th>USG%</th><th>Prop Hurdle</th><th>Our Proj</th><th>Season Hit Rate (Fair)</th><th>Last 10 / Season Hits</th></tr>'+tHurdles.map(function(h){
  return '<tr><td><a href="#" class="plink" data-cbb-player="'+E(h.id||h.n)+'" data-cbb-tid="'+t.id+'" style="color:inherit;font-weight:700">'+E(h.n)+'</a></td><td>'+E(h.yr_short)+'</td><td>'+h.proj_min+'m</td><td><span class="usg-pill">'+h.usg+'%</span></td><td><span class="role-pill st">'+E(h.hurdle)+'</span></td><td><b class="pos">'+h.proj+'</b></td><td><b class="pos">'+Math.round(h.p_hit*100)+'%</b> ('+CBB.am(h.fair_odds)+')</td><td>'+E(h.l10_est)+' · '+E(h.szn_est)+'</td></tr>';
 }).join("")+'</table></div>':'';
 

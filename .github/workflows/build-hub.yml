@@ -35,6 +35,9 @@ jobs:
       - name: Player game logs (free ESPN box scores; cached in data/game_logs.json)
         continue-on-error: true
         run: python3 scripts/fetch_game_logs.py
+      - name: Prop Hurdles from real game logs (cached ESPN box scores; runs after game logs refresh)
+        continue-on-error: true
+        run: python3 scripts/build_prop_hurdles.py
       - name: Matchup analyzer data
         continue-on-error: true
         run: python3 scripts/build_matchup_analyzer.py
