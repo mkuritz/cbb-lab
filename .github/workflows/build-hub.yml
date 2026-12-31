@@ -36,6 +36,8 @@ jobs:
         continue-on-error: true
         run: if [ -f /workspace/cbbhub-v1/raw/pstats_2026.json ]; then python3 build_players_props.py; else echo "No private roster cache on this runner; players/props kept from the last box build"; fi
       - name: Refresh featured slate (today + tomorrow; games, starters, model props)
+        env:
+          CBB_USE_CURRENT_RATINGS: "1"   # Dec 30: current ratings instead of the October preseason fallback; remove to roll back
         run: python3 refresh_slate.py
       - name: Player game logs (free ESPN box scores; cached in data/game_logs.json)
         continue-on-error: true
