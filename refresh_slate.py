@@ -18,6 +18,50 @@ SLATE_DAYS = 2        # today + tomorrow (ET)
 SLATE_BACK = 1        # plus yesterday, so last night's games stay on the board with their final scores
 TOP_RK = 100          # featured when either team is AP-ranked or Torvik top-100
 HCA, SD, AVG_EFF, PACE_K = 1.6, 12.2, 104.0, 0.983
+USE_CURRENT_RATINGS = os.environ.get("CBB_USE_CURRENT_RATINGS") == "1"
+RATINGS_JSON = os.environ.get("CBB_RATINGS_JSON")
+OUT_JSON = os.environ.get("CBB_OUT_JSON") or CBB_JSON
+
+def load_v2_ratings(path=RATINGS_JSON):
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        return json.load(open(path))
+    except Exception as ex:
+        print("v2 ratings load warn:", ex)
+        return None
+
+def price_from_ratings(R, home_espn_id, away_espn_id, neutral=False, posted_spread_home=None):
+    """Price a game from walk-forward ratings JSON (supports V1 or V2 with optional per-team vhca and market shrink)."""
+    if not R:
+        return None
+    T, L, c = R.get("teams") or {}, R.get("league") or {}, R.get("constants") or {}
+    h, a = T.get(str(home_espn_id)), T.get(str(away_espn_id))
+    if not h or not a:
+        return None
+    loc = 0.0 if neutral else 1.0
+    pe_h = L["mu"] + h["o"] + a["d"] + L["hc"] * loc
+    pe_a = L["mu"] + a["o"] + h["d"] - L["hc"] * loc
+    poss = L["mu_p"] + h["p"] + a["p"]
+    vhca = 0.0 if neutral else float(h.get("vhca", 0.0))
+    raw_margin = (pe_h - pe_a) * poss / 100.0 + vhca
+    total = round((pe_h + pe_a) * poss / 100.0 + c.get("TOTAL_BIAS", -0.88), 1)
+    sd_m = c.get("SD_MARGIN", 12.12)
+    margin = raw_margin
+    if posted_spread_home is not None:
+        mkt_margin = -float(posted_spread_home)
+        w = c.get("W_SPREAD", 0.25)
+        margin = mkt_margin + w * (raw_margin - mkt_margin)
+        sd_m = c.get("SD_MARGIN_BLEND", 11.34)
+    p_home = round(min(0.995, max(0.005, E.norm_cdf(margin / sd_m))), 3)
+    return {
+        "spread_home": round(-margin, 1),
+        "raw_spread_home": round(-raw_margin, 1),
+        "total": total,
+        "home_win": p_home,
+        "pace": round(poss, 1),
+        "src": f"in-season ratings ({R.get('model_version', 'v1')})" if posted_spread_home is None else f"in-season+market ({R.get('model_version', 'v1')})",
+    }
 
 def lines_by_game():
     try:
@@ -58,19 +102,26 @@ def main():
     if not raw:
         print("slate refresh: ESPN returned no games for", sorted(days), "- keeping existing slate"); return 0
     lines = lines_by_game()
+    v2_R = load_v2_ratings() if USE_CURRENT_RATINGS else None
     games = []
     for g in raw:
         aw, hm = g["away_t"], g["home_t"]
         if not ((aw.get("ap") or hm.get("ap")) or min(aw.get("torvikRk") or 999, hm.get("torvikRk") or 999) <= TOP_RK):
             continue
         neutral = g["neutral"]
-        pace = round(PACE_K * 0.5 * ((aw.get("adjT") or 68.5) + (hm.get("adjT") or 68.5)), 1)
-        pts_a = (aw.get("adjO") or 104) * (hm.get("adjD") or 104) / AVG_EFF
-        pts_h = (hm.get("adjO") or 104) * (aw.get("adjD") or 104) / AVG_EFF
+        aw_r = (aw.get("cur") if USE_CURRENT_RATINGS and aw.get("cur") else aw)
+        hm_r = (hm.get("cur") if USE_CURRENT_RATINGS and hm.get("cur") else hm)
+        pace = round(PACE_K * 0.5 * ((aw_r.get("adjT") or 68.5) + (hm_r.get("adjT") or 68.5)), 1)
+        pts_a = (aw_r.get("adjO") or 104) * (hm_r.get("adjD") or 104) / AVG_EFF
+        pts_h = (hm_r.get("adjO") or 104) * (aw_r.get("adjD") or 104) / AVG_EFF
         margin = (pts_h - pts_a) * pace / 100.0 + (0.0 if neutral else HCA)
         spread, total = round(-margin, 1), round((pts_a + pts_h) * pace / 100.0, 1)
         p_home = round(min(0.995, max(0.005, E.norm_cdf(margin / SD))), 3)
-        src = "preseason prior"
+        src = "current torvik" if (USE_CURRENT_RATINGS and (aw.get("cur") or hm.get("cur"))) else "preseason prior"
+        if v2_R is not None:
+            pr = price_from_ratings(v2_R, hm.get("espnId"), aw.get("espnId"), neutral=neutral)
+            if pr is not None:
+                spread, total, p_home, pace, src = pr["spread_home"], pr["total"], pr["home_win"], pr["pace"], pr["src"]
         sl = lines.get(str(g["id"]))
         if sl and sl[0] is not None and sl[1] is not None:
             spread, total = sl[0], sl[1]
@@ -106,7 +157,7 @@ def main():
     D["slate_updated"] = now.strftime("%Y-%m-%dT%H:%M%z")
     D["slate_dates"] = sorted(days)
     D["ratings_credit"] = "Ratings: barttorvik.com"
-    json.dump(D, open(CBB_JSON, "w"), separators=(",", ":"))
+    json.dump(D, open(OUT_JSON, "w"), separators=(",", ":"))
     print(f"slate refresh: {len(games)} featured games ({sorted(days)}), {len(D['props'])} props, {len(D['players'])} players")
     return 0
 
