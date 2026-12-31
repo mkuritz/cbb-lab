@@ -801,12 +801,12 @@ body.cbb-viz-on #tab-out,body.cbb-viz-on #sched-out,body.cbb-viz-on #gm-out,body
         if (activeView) closeViz();
       }
     });
-    if (!mountSidebar()) {
-      const obs = new MutationObserver(() => { if (mountSidebar()) obs.disconnect(); });
-      obs.observe(document.body, { childList: true, subtree: true });
-      setTimeout(() => obs.disconnect(), 6000);
-    }
-    window.addEventListener("hashchange", syncView);
+    mountSidebar();
+    // The CBB Lab sidebar redraws itself on hash changes, which drops the injected
+    // group. Re-inject whenever that happens. mountSidebar is idempotent.
+    const obs = new MutationObserver(() => { mountSidebar(); });
+    obs.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("hashchange", () => { mountSidebar(); syncView(); });
     syncView();
   }
 
