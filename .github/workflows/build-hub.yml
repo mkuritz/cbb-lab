@@ -59,6 +59,9 @@ jobs:
       - name: Refresh schedule snapshot
         continue-on-error: true
         run: python3 scripts/fetch_schedule_snapshot.py
+      - name: Display ratings for Bet Lab full slate
+        continue-on-error: true
+        run: python3 scripts/build_display_ratings.py
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
@@ -69,10 +72,12 @@ jobs:
           cp data/game_logs.json /tmp/game_logs.json 2>/dev/null || true
           cp data/lineups.json /tmp/lineups.json 2>/dev/null || true
           cp data/roster_live.json /tmp/roster_live.json 2>/dev/null || true
+          rm -f /tmp/display_ratings.json
+          cp data/display_ratings.json /tmp/display_ratings.json 2>/dev/null || true
           for i in 1 2 3; do
-            git fetch -q origin main && git reset -q --hard origin/main && cp /tmp/cbb.json data/cbb.json && cp /tmp/schedule_snapshot.json data/schedule_snapshot.json && cp /tmp/matchup_an.json data/matchup_an.json && { [ ! -f /tmp/game_logs.json ] || cp /tmp/game_logs.json data/game_logs.json; } && { [ ! -f /tmp/lineups.json ] || cp /tmp/lineups.json data/lineups.json; } && { [ ! -f /tmp/roster_live.json ] || cp /tmp/roster_live.json data/roster_live.json; }
+            git fetch -q origin main && git reset -q --hard origin/main && cp /tmp/cbb.json data/cbb.json && cp /tmp/schedule_snapshot.json data/schedule_snapshot.json && cp /tmp/matchup_an.json data/matchup_an.json && { [ ! -f /tmp/game_logs.json ] || cp /tmp/game_logs.json data/game_logs.json; } && { [ ! -f /tmp/lineups.json ] || cp /tmp/lineups.json data/lineups.json; } && { [ ! -f /tmp/roster_live.json ] || cp /tmp/roster_live.json data/roster_live.json; } && { [ ! -f /tmp/display_ratings.json ] || cp /tmp/display_ratings.json data/display_ratings.json; }
             git add data/cbb.json data/schedule_snapshot.json data/matchup_an.json data/game_logs.json
-            for f in data/lineups.json data/roster_live.json; do [ ! -f "$f" ] || git add "$f"; done
+            for f in data/lineups.json data/roster_live.json data/display_ratings.json; do [ ! -f "$f" ] || git add "$f"; done
             if git diff --cached --quiet; then echo "No change"; break; fi
             git commit -qm "CBB Hub data $(TZ=America/New_York date '+%Y-%m-%d %H:%M %Z')" && git push -q && break
             sleep 5

@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><script src="https://sportslabshq.com/sl/ds.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matchups, Upset Radar, 10-Game Rolling Segments &amp; Prop Hurdles · CBB Hub · Sports Labs</title><link rel="stylesheet" href="style.css?v=1222dc"><link rel="stylesheet" href="v2.css?v=1222dc"><link rel="stylesheet" href="cbb.css?v=cbb-matchup-2"><script src="https://sportslabshq.com/sl/sl-sports.js?v=2"></script><script src="navcfg.js?v=1106hub1"></script><script src="matchup-analyzer.js?v=cbb-matchup-2"></script><script src="cbb.js?v=cbb-model-fair-1"></script><script src="schedule-view.js?v=cbb-schedule-1"></script><script defer src="cbb-duel.js?v=1106hub2"></script><script defer src="cbb-sidenav.js?v=1204menu1"></script><script defer src="cbb-live-results.js?v=1220live1"></script><style>.pend{opacity:.55}.pos{color:#8ee04a}.neg{color:#ff5d6c}td,th{white-space:nowrap}.pl{font-size:13px;line-height:1.6}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script src="https://sportslabshq.com/sl/ds.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matchups, Upset Radar, 10-Game Rolling Segments &amp; Prop Hurdles · CBB Hub · Sports Labs</title><link rel="stylesheet" href="style.css?v=1222dc"><link rel="stylesheet" href="v2.css?v=1222dc"><link rel="stylesheet" href="cbb.css?v=cbb-matchup-2"><script src="https://sportslabshq.com/sl/sl-sports.js?v=2"></script><script src="navcfg.js?v=1106hub1"></script><script src="matchup-analyzer.js?v=cbb-matchup-2"></script><script src="cbb.js?v=cbb-model-fair-1"></script><script src="schedule-view.js?v=cbb-schedule-1"></script>
+<script src="cbb-full-slate.js?v=20270101-1"></script><script defer src="cbb-duel.js?v=1106hub2"></script><script defer src="cbb-sidenav.js?v=1204menu1"></script><script defer src="cbb-live-results.js?v=1220live1"></script><style>.pend{opacity:.55}.pos{color:#8ee04a}.neg{color:#ff5d6c}td,th{white-space:nowrap}.pl{font-size:13px;line-height:1.6}
 .upset-card{background:linear-gradient(145deg,rgba(255,93,108,.1),var(--panel2) 70%);border:1px solid rgba(255,93,108,.45);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px}
 .upset-card.watch{border-color:rgba(245,158,11,.45);background:linear-gradient(145deg,rgba(245,158,11,.08),var(--panel2) 70%)}
 .seg-pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;background:#13233f;border:1px solid #2b4570;color:#7dd3fc}
@@ -49,10 +50,25 @@ function ensureUpsetDay(){
  if(!dates.length){UPSET_DAY="";return;}
  if(!UPSET_DAY||dates.indexOf(UPSET_DAY)<0) UPSET_DAY=ScheduleView.nearestDate(dates, ScheduleView.etDateKey(new Date().toISOString()));
 }
-function ensureGameDay(rows){
+var FULL_DAY_CHOSEN=false,FULL_DEFAULT_DONE=false;
+function fullSlateDays(){
+ return window.CBBFullSlate&&SNAP?CBBFullSlate.fallback(D,SNAP,new Date()):{};
+}
+function gameDayDates(rows){
  var dates=ScheduleView.uniqueDates(rows, function(g){return ScheduleView.etDateKey(g.start);});
+ var extra=Object.keys(fullSlateDays());
+ return extra.length?[...new Set(dates.concat(extra))].sort():dates;
+}
+function chooseGameDay(v){FULL_DAY_CHOSEN=true;GAME_DAY=v;draw();}
+function ensureGameDay(rows){
+ var dates=gameDayDates(rows);
  if(!dates.length){GAME_DAY="";return dates;}
- if(!GAME_DAY||dates.indexOf(GAME_DAY)<0) GAME_DAY=ScheduleView.nearestDate(dates, ScheduleView.etDateKey(new Date().toISOString()));
+ var today=ScheduleView.etDateKey(new Date().toISOString());
+ if(!FULL_DEFAULT_DONE&&Object.keys(fullSlateDays()).length){
+  FULL_DEFAULT_DONE=true;
+  if(!FULL_DAY_CHOSEN&&dates.indexOf(today)>=0)GAME_DAY=today;
+ }
+ if(!GAME_DAY||dates.indexOf(GAME_DAY)<0) GAME_DAY=ScheduleView.nearestDate(dates, today);
  return dates;
 }
 var SNAP=null,SNAP_DONE=false;
@@ -96,8 +112,10 @@ function bindGameDay(){
  var slot=document.getElementById("game-day-slot");
  if(!slot) return;
  var rows=(D.games||[]).filter(g=>(!cf.value||g.home_conf==cf.value||g.away_conf==cf.value)&&(!QF||(QF=="top25"?(g.home_rk||g.away_rk):hasBadge(g.badges,QF))));
- var dates=ScheduleView.uniqueDates(rows, function(g){return ScheduleView.etDateKey(g.start);});
- ScheduleView.renderDayBar(slot, {id:"game-day", label:"Day", aria:"Opening slate day", dates:dates, selected:GAME_DAY, hint:"America/New_York. Within the day, highest published model home win probability first.", onChange:function(v){GAME_DAY=v;draw();}});
+ var dates=gameDayDates(rows);
+ var extra=fullSlateDays();
+ if(extra[GAME_DAY]){CBBFullSlate.renderDayBar(slot,dates,GAME_DAY,chooseGameDay);return;}
+ ScheduleView.renderDayBar(slot, {id:"game-day", label:"Day", aria:"Opening slate day", dates:dates, selected:GAME_DAY, hint:"America/New_York. Within the day, highest published model home win probability first.", onChange:function(v){FULL_DAY_CHOSEN=true;GAME_DAY=v;draw();}});
 }
 function decorateGameCards(){
  document.querySelectorAll("[data-game-id]").forEach(function(card){
@@ -356,8 +374,14 @@ function drawGames(){
  var el=document.getElementById("gm-out");
  if(MT!=="overview"){el.innerHTML="";return}
  var filtered=(D.games||[]).filter(g=>(!cf.value||g.home_conf==cf.value||g.away_conf==cf.value)&&(!QF||(QF=="top25"?(g.home_rk||g.away_rk):hasBadge(g.badges,QF))));
- if(!filtered.length){el.innerHTML="";return}
+ var extra=fullSlateDays();
+ if(!filtered.length&&!Object.keys(extra).length){el.innerHTML="";return}
  var dates=ensureGameDay(filtered);
+ if(extra[GAME_DAY]){
+  CBBFullSlate.render(el,{data:D,snapshot:SNAP,day:GAME_DAY,dates:dates,games:extra[GAME_DAY],full:true,
+   conf:cf.value,top25:QF==="top25",styleFilter:!!QF&&QF!=="top25",onDay:chooseGameDay});
+  return;
+ }
  var G=ScheduleView.sortStableDesc(ScheduleView.filterDay(filtered, GAME_DAY, function(g){return ScheduleView.etDateKey(g.start);}), function(g){return g.home_win;});
  var span=ScheduleView.dayLabel(dates[0])+(dates.length>1?" – "+ScheduleView.dayLabel(dates[dates.length-1]):"");
  var show=ALLG?G:G.slice(0,6);
@@ -381,6 +405,9 @@ function drawGames(){
  decorateGameCards();
 }
 
+if(window.CBBFullSlate)CBBFullSlate.listen(function(){
+ if(MT==="overview"&&fullSlateDays()[GAME_DAY])drawGames();
+});
 function draw(){
  renderRibs();
  var tabOut=document.getElementById("tab-out");
