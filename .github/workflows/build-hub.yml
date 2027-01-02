@@ -51,6 +51,11 @@ jobs:
       - name: Current rosters (free public roster feed; writes data/roster_live.json, keeps previous file on a bad fetch)
         continue-on-error: true
         run: python3 scripts/fetch_rosters.py
+      - name: Reconcile rotations with current ESPN rosters (drops wrong-team rows; rebuilds players, props, starters, Upset Radar stars)
+        continue-on-error: true
+        env:
+          CBB_RECONCILE_ROSTERS: "1"   # rollback: set to "0" or remove this step
+        run: python3 scripts/reconcile_rosters.py
       - name: Projected lineups + availability (writes data/lineups.json from rosters, box scores and cbb.json)
         continue-on-error: true
         run: python3 scripts/build_lineups.py
